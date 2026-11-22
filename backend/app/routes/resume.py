@@ -6,7 +6,10 @@ from app.utils.file_validator import validate_file
 from app.services.resume_parser import extract_text
 from app.services.text_cleaner import clean_resume_text
 from app.database.mongodb import get_database
-
+from bson import ObjectId
+from app.services.nlp.resume_analyzer import analyze_resume
+from datetime import datetime, timezone
+from app.services.nlp.structured_extractor import extract_structured_resume
 router = APIRouter(
     prefix="/resumes",
     tags=["Resume Management"]
@@ -73,4 +76,73 @@ async def upload_resume(
         "filename": file.filename,
         "file_type": extension.replace(".", ""),
         "extracted_text": cleaned_text
+    }
+
+@router.get("{resume_id}/analyze")
+def analyze_uploaded_resume(resume_id: str):
+    if not ObjectId.is_valid(resume_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid resume ID."
+        )
+    db = get_database()
+    resume = db.resumes.find_one({"_id": ObjectId(resume_id)})
+
+    if not resume:
+        raise HTTPException(
+            status_code=404,
+            detail="Resume not found."
+        )
+
+    result = analyze_resume(resume["extracted_text"])
+
+    db.resumes.update_one(
+        {"_id": ObjectId(resume_id)},
+        {"$set": {"analysis_result": result, "status": "analyzed"}}
+
+    )
+    return {
+        "message": "Resume analyzed successfully!",
+        "resume_id": resume_id,
+        "analysis_result": result
+    }
+
+@router.post("/{resume_id}/structured-analysis")
+def structured_analysis(resume_id: str):
+    if not ObjectId.is_valid(resume_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid resume ID."
+        )
+    db = get_database()
+    resume = db.resumes.find_one({"_id": ObjectId(resume_id)})
+
+    if not resume:
+        raise HTTPException(
+            status_code=404,
+            detail="Resume not found."
+        )
+
+    try:
+        structured_data = extract_structured_resume(resume["extracted_text"])
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail="Structured extraction failed."
+        )
+    db.resumes.update_one(
+        {"_id": ObjectId(resume_id)},
+        {"$set": {"structured_data": structured_data, "status": "structured"}}
+    )
+    db.analysis_results.insert_one({
+        "resume_id": ObjectId(resume_id),
+        "analysis_type": "structured_extraction",
+        "result": structured_data,
+        "created_at": datetime.now(timezone.utc)
+    })
+
+    return {
+        "message": "Structured extraction completed successfully!",
+        "resume_id": resume_id,
+        "structured_data": structured_data
     }

@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database.mongodb import connect_to_mongodb, close_mongodb_connection
 from app.database.collections import initialize_collections
 from app.routes.resume import router as resume_router
+from app.routes.job_matching import router as job_matching_router
+from app.routes.gap_analysis import router as gap_analysis_router
 
 
 
@@ -36,6 +38,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(resume_router)
+app.include_router(job_matching_router)
+app.include_router(gap_analysis_router)
 
 @app.get("/")
 def root():
