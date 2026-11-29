@@ -8,7 +8,7 @@ from app.database.collections import initialize_collections
 from app.routes.resume import router as resume_router
 from app.routes.job_matching import router as job_matching_router
 from app.routes.gap_analysis import router as gap_analysis_router
-
+from app.routes.resume_builder import router as resume_builder_router
 
 
 @asynccontextmanager
@@ -40,6 +40,7 @@ app.add_middleware(
 app.include_router(resume_router)
 app.include_router(job_matching_router)
 app.include_router(gap_analysis_router)
+app.include_router(resume_builder_router)
 
 @app.get("/")
 def root():
