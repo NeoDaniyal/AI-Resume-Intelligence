@@ -16,6 +16,17 @@ AI-Resume-Intelligence/
 │   │   │   ├── nlp_processor.py
 │   │   │   ├── embedding_service.py
 │   │   │   └── resume_generator.py
+		backend/app/services/
+│
+├── resume_parser.py
+├── text_cleaner.py
+│
+└── nlp/
+    ├── __init__.py
+    ├── preprocessing.py
+    ├── section_extractor.py
+    ├── skills_extractor.py
+    └── entity_extractor.py
 │   │   │
 │   │   ├── ml/
 │   │   │   ├── preprocessing.py

@@ -9,7 +9,8 @@ from app.routes.resume import router as resume_router
 from app.routes.job_matching import router as job_matching_router
 from app.routes.gap_analysis import router as gap_analysis_router
 from app.routes.resume_builder import router as resume_builder_router
-
+from app.routes.resume_editor import router as resume_editor_router
+from app.routes.resume_pdf import router as resume_pdf_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -41,6 +42,8 @@ app.include_router(resume_router)
 app.include_router(job_matching_router)
 app.include_router(gap_analysis_router)
 app.include_router(resume_builder_router)
+app.include_router(resume_editor_router)
+app.include_router(resume_pdf_router)
 
 @app.get("/")
 def root():
