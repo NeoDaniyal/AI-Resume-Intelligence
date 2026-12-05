@@ -1,29 +1,30 @@
-import {useEffect, useState } from 'react'
-import API from './services/api'
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import AppLayout from "./components/layout/AppLayout";
+import Dashboard from "./pages/Dashboard";
+import Resumes from "./pages/Resumes";
+import Analysis from "./pages/Analysis";
+import JobMatching from "./pages/JobMatching";
+import ResumeBuilder from "./pages/ResumeBuilder";
+import ResumeEditor from "./pages/ResumeEditor";
+import ExportResume from "./pages/ExportResume";
 
 function App() {
-  const [message, setMessage] = useState('Connecting to the backend...')
-
-  useEffect(() => {
-    const checkBackend = async () => {
-      try {
-        const response = await API.get('/health')
-          setMessage(
-            response.data.status === "healthy"?"Backend connected succeessfully!":"Backend is not healthy."
-          )
-      } catch (error) {
-        console.error('Error connecting to the backend:', error)
-        setMessage('Error connecting to the backend.')
-      }
-    }
-    checkBackend()
-  },[])
   return (
-      <div>
-        <h1>AI Resume Intelligence</h1>
-        <p>{message}</p>
-      </div>
-  )
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/resumes" element={<Resumes />} />
+          <Route path="/analysis" element={<Analysis />} />
+          <Route path="/job-matching" element={<JobMatching />} />
+          <Route path="/builder" element={<ResumeBuilder />} />
+          <Route path="/editor" element={<ResumeEditor />} />
+          <Route path="/export" element={<ExportResume />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

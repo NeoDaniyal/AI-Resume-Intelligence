@@ -78,3 +78,9 @@ uploads/
 datasets/
 models/*.pkl
 models/*.plk
+
+
+
+__pycache__/
+*.py[cod]
+*$py.class

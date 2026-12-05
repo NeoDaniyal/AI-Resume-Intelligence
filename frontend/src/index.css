@@ -1,0 +1,760 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* -------------------------
+   Global
+-------------------------- */
+
+:root {
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+
+    color: #172033;
+    background: #f5f7fb;
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* -------------------------
+   Application Layout
+-------------------------- */
+
+.app-layout {
+    min-height: 100vh;
+    display: flex;
+}
+
+.sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background: #111827;
+    color: #f8fafc;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px 28px;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #2563eb;
+    display: grid;
+    place-items: center;
+}
+
+.sidebar-brand h2 {
+    font-size: 17px;
+    margin: 0;
+}
+
+.sidebar-brand span {
+    display: block;
+    color: #9ca3af;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #cbd5e1;
+    transition: 0.2s;
+}
+
+.nav-item:hover {
+    background: #1f2937;
+    color: white;
+}
+
+.nav-item.active {
+    background: #1d4ed8;
+    color: white;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 14px 10px;
+    border-top: 1px solid #374151;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-footer p {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.sidebar-footer-icon {
+    color: #93c5fd;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+}
+
+/* -------------------------
+   Pages
+-------------------------- */
+
+.page-container {
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 36px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    margin: 8px 0;
+    font-size: 30px;
+    letter-spacing: -0.7px;
+}
+
+.page-subtitle {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.eyebrow {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+
+/* -------------------------
+   Welcome Banner
+-------------------------- */
+
+.welcome-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    padding: 36px;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #1e3a8a, #2563eb);
+    color: white;
+    overflow: hidden;
+}
+
+.welcome-content {
+    max-width: 650px;
+}
+
+.welcome-badge {
+    display: inline-block;
+    padding: 6px 10px;
+    border: 1px solid #93c5fd;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.welcome-card h2 {
+    font-size: 30px;
+    line-height: 1.3;
+    margin: 20px 0 12px;
+}
+
+.welcome-card p {
+    line-height: 1.7;
+    color: #dbeafe;
+}
+
+.welcome-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: white;
+    color: #1d4ed8;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.welcome-graphic {
+    width: 250px;
+    min-height: 180px;
+    display: grid;
+    place-items: center;
+}
+
+.graphic-card {
+    width: 220px;
+    padding: 26px;
+    border: 1px solid #93c5fd;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+}
+
+.graphic-card h3 {
+    font-size: 16px;
+}
+
+.graphic-card p {
+    font-size: 12px;
+}
+
+/* -------------------------
+   Sections
+-------------------------- */
+
+.section-block {
+    margin-top: 36px;
+}
+
+.section-heading {
+    margin-bottom: 18px;
+}
+
+.section-heading h2 {
+    font-size: 20px;
+    margin: 0 0 6px;
+}
+
+.section-heading p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* -------------------------
+   Tool Cards
+-------------------------- */
+
+.tool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.tool-card {
+    background: white;
+    border: 1px solid #e5eaf2;
+    border-radius: 14px;
+    padding: 22px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.tool-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+}
+
+.tool-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.tool-card h3 {
+    margin: 18px 0 8px;
+    font-size: 16px;
+}
+
+.tool-card p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+    min-height: 66px;
+}
+
+.tool-link {
+    color: #2563eb;
+    font-weight: 600;
+    font-size: 12px;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* -------------------------
+   Workflow
+-------------------------- */
+
+.workflow-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.workflow-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    background: white;
+    border: 1px solid #e5eaf2;
+    border-radius: 12px;
+}
+
+.workflow-number {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.workflow-item h3 {
+    font-size: 14px;
+    margin: 3px 0 6px;
+}
+
+.workflow-item p {
+    font-size: 12px;
+    color: #64748b;
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* -------------------------
+   Content Cards
+-------------------------- */
+
+.content-card {
+    background: white;
+    border: 1px solid #e5eaf2;
+    border-radius: 16px;
+    padding: 26px;
+    margin-bottom: 22px;
+}
+
+.content-card h2 {
+    font-size: 18px;
+    margin: 0 0 16px;
+}
+
+.card-heading {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.card-heading h2 {
+    margin: 0 0 6px;
+}
+
+.card-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* -------------------------
+   Forms
+-------------------------- */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    border: 1px solid #dbe2ea;
+    border-radius: 9px;
+    padding: 12px;
+    background: white;
+    color: #172033;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+
+textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.helper-text {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.code-input {
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    background: #0f172a;
+    color: #dbeafe;
+    border-color: #1e293b;
+}
+
+/* -------------------------
+   Buttons
+-------------------------- */
+
+.primary-button,
+.secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 17px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    transition: 0.2s;
+}
+
+.primary-button {
+    background: #2563eb;
+    color: white;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.secondary-button {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #dbeafe;
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* -------------------------
+   Upload
+-------------------------- */
+
+.upload-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.upload-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 40px 20px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    color: #2563eb;
+    cursor: pointer;
+    text-align: center;
+}
+
+.upload-zone:hover {
+    border-color: #3b82f6;
+    background: #f8fbff;
+}
+
+.upload-zone h3 {
+    color: #172033;
+    margin: 8px 0 0;
+}
+
+.upload-zone p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.upload-zone input {
+    max-width: 280px;
+    border: none;
+    padding: 8px;
+}
+
+.selected-file {
+    font-size: 13px;
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+/* -------------------------
+   Result / JSON
+-------------------------- */
+
+.json-output {
+    max-height: 500px;
+    overflow: auto;
+    background: #0f172a;
+    color: #dbeafe;
+    padding: 18px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.result-card {
+    margin-top: 20px;
+}
+
+.success-panel {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: #f0fdf4;
+    color: #166534;
+    padding: 16px;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+.success-panel h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+}
+
+.success-panel p {
+    margin: 0;
+    font-size: 12px;
+}
+
+/* -------------------------
+   Errors & Loading
+-------------------------- */
+
+.error-message {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 14px;
+    border-radius: 10px;
+    margin: 16px 0;
+}
+
+.error-message p {
+    font-size: 13px;
+    margin: 6px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.loading-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+    color: #64748b;
+}
+
+.spinner {
+    width: 22px;
+    height: 22px;
+    border: 3px solid #dbeafe;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* -------------------------
+   Empty States
+-------------------------- */
+
+.empty-state {
+    padding: 40px;
+    text-align: center;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+    color: #64748b;
+}
+
+.empty-state h3 {
+    color: #172033;
+}
+
+/* -------------------------
+   Responsive
+-------------------------- */
+
+@media (max-width: 1100px) {
+    .tool-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-container {
+        padding: 26px;
+    }
+}
+
+@media (max-width: 760px) {
+    .app-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .sidebar-brand {
+        padding-bottom: 12px;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 8px;
+    }
+
+    .nav-item {
+        flex-shrink: 0;
+        padding: 10px;
+    }
+
+    .nav-item span {
+        font-size: 11px;
+    }
+
+    .sidebar-footer {
+        display: none;
+    }
+
+    .page-container {
+        padding: 20px 14px;
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .page-header h1 {
+        font-size: 26px;
+    }
+
+    .welcome-card {
+        padding: 24px;
+    }
+
+    .welcome-card h2 {
+        font-size: 23px;
+    }
+
+    .welcome-graphic {
+        display: none;
+    }
+
+    .tool-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .workflow-list {
+        grid-template-columns: 1fr;
+    }
+
+    .content-card {
+        padding: 18px;
+    }
+
+    .button-row {
+        flex-direction: column;
+    }
+
+    .button-row button {
+        width: 100%;
+    }
+}
