@@ -3,15 +3,24 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 
 
-def create_pdf_style(config: dict):
+def create_pdf_style(config: dict) -> dict[str, ParagraphStyle]:
     base = getSampleStyleSheet()
     accent = HexColor(config["accent_color"])
+    body_color = HexColor(config.get("body_color", "#1F2937"))
+    muted_color = HexColor(config.get("muted_color", "#4B5563"))
+    dark_color = HexColor(config.get("dark_color", "#111827"))
+
     align = TA_CENTER if config.get("header_align") == "center" else TA_LEFT
     font_reg = config.get("font_regular", "Helvetica")
     font_bold = config.get("font_bold", "Helvetica-Bold")
     font_ital = config.get("font_italic", "Helvetica-Oblique")
 
-    styles = {}
+    body_size = config["body_size"]
+    line_spacing = config["line_spacing"]
+    contact_size = config.get("contact_size", max(body_size - 1, 7.5))
+
+    styles: dict[str, ParagraphStyle] = {}
+
     styles["name"] = ParagraphStyle(
         "ResumeName",
         parent=base["Normal"],
@@ -27,10 +36,10 @@ def create_pdf_style(config: dict):
         "ResumeContact",
         parent=base["Normal"],
         fontName=font_reg,
-        fontSize=8.5,
-        leading=11,
+        fontSize=contact_size,
+        leading=contact_size + 2.5,
         alignment=align,
-        textColor=HexColor("#4B5563"),
+        textColor=muted_color,
         spaceAfter=6,
     )
 
@@ -50,9 +59,9 @@ def create_pdf_style(config: dict):
         "ResumeBody",
         parent=base["Normal"],
         fontName=font_reg,
-        fontSize=config["body_size"],
-        leading=config["line_spacing"],
-        textColor=HexColor("#1F2937"),
+        fontSize=body_size,
+        leading=line_spacing,
+        textColor=body_color,
         spaceAfter=2.5,
     )
 
@@ -60,9 +69,9 @@ def create_pdf_style(config: dict):
         "ResumeSubheading",
         parent=base["Normal"],
         fontName=font_bold,
-        fontSize=config["body_size"],
-        leading=config["line_spacing"],
-        textColor=HexColor("#111827"),
+        fontSize=body_size,
+        leading=line_spacing,
+        textColor=dark_color,
         spaceAfter=1,
     )
 
@@ -70,10 +79,14 @@ def create_pdf_style(config: dict):
         "ResumeSmall",
         parent=base["Normal"],
         fontName=font_ital,
-        fontSize=max(config["body_size"] - 1, 7.5),
-        leading=config["line_spacing"],
-        textColor=HexColor("#4B5563"),
+        fontSize=max(body_size - 1, 7.5),
+        leading=line_spacing,
+        textColor=muted_color,
         spaceAfter=2,
     )
 
     return styles
+
+
+# Alias for backward compatibility
+create_pdf_styles = create_pdf_style

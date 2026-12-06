@@ -1,28 +1,39 @@
+import logging
 from app.database.mongodb import get_database
 
-def initialize_collections():
+logger = logging.getLogger(__name__)
+
+COLLECTIONS = {
+    "USERS": "users",
+    "RESUMES": "resumes",
+    "RESUME_VERSIONS": "resume_versions",
+    "RESUME_DRAFTS": "resume_drafts",
+    "JOB_DESCRIPTIONS": "job_descriptions",
+    "ANALYSIS_RESULTS": "analysis_results",
+    "RESUME_TEMPLATES": "resume_templates",
+}
+
+
+def initialize_collections() -> None:
+    """Create required MongoDB collections and indexes idempotently."""
     db = get_database()
-    # Initialize your collections here if needed
-    # For example, you can create indexes or perform other setup tasks
-    collections = [
-        "users",
-        "resumes",
-        "resume_versions",
-        "job_descriptions",
-        "analysis_results",
-        "resume_templates",
-    ]
-    print("Collections initialized")
-    existing = db.list_collection_names()
+    existing = set(db.list_collection_names())
 
-    for collection in collections:
-        if collection not in existing:
-            db.create_collection(collection)
+    for name in COLLECTIONS.values():
+        if name not in existing:
+            db.create_collection(name)
 
-    db.users.create_index("email", unique=True)
-    db.resumes.create_index("user_id")
-    db.resume_versions.create_index([("resume_id", 1), ("version_number", -1)], unique=True)
-    db.job_descriptions.create_index("user_id")
-    db.analysis_results.create_index("resume_id")
-
-    print("Indexes created for collections")
+    try:
+        db[COLLECTIONS["USERS"]].create_index("email", unique=True)
+        db[COLLECTIONS["RESUMES"]].create_index([("user_id", 1), ("created_at", -1)])
+        db[COLLECTIONS["RESUME_VERSIONS"]].create_index(
+            [("resume_id", 1), ("version_number", -1)], unique=True
+        )
+        db[COLLECTIONS["RESUME_DRAFTS"]].create_index([("updated_at", -1)])
+        db[COLLECTIONS["JOB_DESCRIPTIONS"]].create_index("user_id")
+        db[COLLECTIONS["ANALYSIS_RESULTS"]].create_index(
+            [("resume_id", 1), ("created_at", -1)]
+        )
+        logger.info("MongoDB collections and indexes verified.")
+    except Exception as exc:
+        logger.warning("Index verification warning: %s", exc)
