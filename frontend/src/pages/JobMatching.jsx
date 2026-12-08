@@ -1,10 +1,37 @@
 import { useState } from "react";
-import { Target, CheckCircle2, AlertTriangle, PlusCircle } from "lucide-react";
+import {
+  Target,
+  CheckCircle2,
+  AlertTriangle,
+  PlusCircle,
+  Sparkles,
+  Lightbulb,
+} from "lucide-react";
 import { matchResumeToJobs, analyzeJobDescription } from "../api/matchingApi";
 import { useResumeWorkspace } from "../context/ResumeContext";
 import ActiveResumeSelector from "../components/resume/ActiveResumeSelector";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
+
+function normalizeArray(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) {
+    return val
+      .map((item) =>
+        typeof item === "string"
+          ? item
+          : item?.skill || item?.name || item?.keyword || JSON.stringify(item)
+      )
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeScore(raw) {
+  if (raw === undefined || raw === null || Number.isNaN(Number(raw))) return null;
+  const num = Number(raw);
+  return Math.round(num <= 1 ? num * 100 : num);
+}
 
 function JobMatching() {
   const {
@@ -19,6 +46,7 @@ function JobMatching() {
 
   const [jobDescription, setJobDescription] = useState("");
   const [addedNotice, setAddedNotice] = useState("");
+  const [showRawGap, setShowRawGap] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -69,10 +97,53 @@ function JobMatching() {
 
   const rolesList =
     jobMatches?.matches || jobMatches?.recommended_roles || jobMatches?.roles || [];
-  const missingSkills = gapResult?.missing_skills || [];
-  const matchedSkills = gapResult?.matched_skills || [];
-  const matchScore =
-    gapResult?.match_score ?? gapResult?.similarity_score ?? gapResult?.score;
+
+  // Unwrap nested payload if backend wraps result inside .analysis / .gap_analysis / .result
+  const report =
+    gapResult?.gap_analysis || gapResult?.analysis || gapResult?.result || gapResult || null;
+
+  const matchedSkills = normalizeArray(
+    report?.matched_skills ||
+      report?.matching_skills ||
+      report?.skills_matched ||
+      report?.present_skills ||
+      report?.common_skills
+  );
+
+  const missingSkills = normalizeArray(
+    report?.missing_skills ||
+      report?.skill_gaps ||
+      report?.skills_missing ||
+      report?.unmatched_skills ||
+      report?.gaps
+  );
+
+  const extraSkills = normalizeArray(
+    report?.extra_skills || report?.additional_skills || report?.bonus_skills
+  );
+
+  const recommendations = normalizeArray(
+    report?.recommendations ||
+      report?.suggestions ||
+      report?.improvement_tips ||
+      report?.action_items
+  );
+
+  const matchScore = normalizeScore(
+    report?.match_score ??
+      report?.overall_score ??
+      report?.ats_score ??
+      report?.similarity_score ??
+      report?.score
+  );
+
+  const semanticScore = normalizeScore(
+    report?.semantic_similarity ?? report?.semantic_score
+  );
+
+  const keywordScore = normalizeScore(
+    report?.keyword_score ?? report?.skill_match_score ?? report?.keyword_match_percentage
+  );
 
   return (
     <div className="page-container">
@@ -104,7 +175,9 @@ function JobMatching() {
               const title = item.role || item.title || item.job_title || `Role #${idx + 1}`;
               const pct =
                 item.match_percentage ??
-                Math.round((item.similarity_score ?? item.match_score ?? item.similarity ?? 0) * 100);
+                Math.round(
+                  (item.similarity_score ?? item.match_score ?? item.similarity ?? 0) * 100
+                );
               return (
                 <div key={idx} className="match-role-card">
                   <div className="variant-top">
@@ -141,26 +214,64 @@ function JobMatching() {
       {addedNotice && <div className="success-panel">{addedNotice}</div>}
       {loading && <LoadingSpinner text="Running semantic similarity & gap analysis..." />}
 
-      {gapResult && (
+      {report && (
         <section className="content-card">
           <div className="report-header">
             <div>
               <span className="eyebrow">ATS DIAGNOSTIC REPORT</span>
               <h2>Job Alignment Breakdown</h2>
+              {report?.fit_level && (
+                <p className="page-subtitle">
+                  Overall Fit: <strong>{report.fit_level}</strong>
+                </p>
+              )}
             </div>
-            {matchScore !== undefined && (
+            {matchScore !== null && (
               <div className="score-hero">
-                <strong>
-                  {Math.round(matchScore <= 1 ? matchScore * 100 : matchScore)}%
-                </strong>
-                <span>ATS Score</span>
+                <strong>{matchScore}%</strong>
+                <span>Overall Match</span>
               </div>
             )}
           </div>
 
-          {matchedSkills.length > 0 && (
-            <div style={{ marginBottom: 20 }}>
-              <h4>Matched Keywords ({matchedSkills.length})</h4>
+          {/* Sub-scores breakdown */}
+          {(semanticScore !== null || keywordScore !== null) && (
+            <div className="form-grid-2" style={{ marginBottom: 20 }}>
+              {semanticScore !== null && (
+                <div className="match-role-card">
+                  <div className="variant-top">
+                    <strong>Semantic Alignment</strong>
+                    <span className="score-pill">{semanticScore}%</span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${Math.min(semanticScore, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {keywordScore !== null && (
+                <div className="match-role-card">
+                  <div className="variant-top">
+                    <strong>Keyword Coverage</strong>
+                    <span className="score-pill">{keywordScore}%</span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${Math.min(keywordScore, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Matched Keywords */}
+          <div style={{ marginBottom: 20 }}>
+            <h4>Matched Keywords ({matchedSkills.length})</h4>
+            {matchedSkills.length > 0 ? (
               <div className="pill-wrap">
                 {matchedSkills.map((s, i) => (
                   <span key={i} className="skill-badge matched">
@@ -168,13 +279,16 @@ function JobMatching() {
                   </span>
                 ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <p className="helper-text">No direct keyword overlaps detected.</p>
+            )}
+          </div>
 
-          {missingSkills.length > 0 && (
-            <div>
-              <div className="variant-top">
-                <h4>Missing Keywords ({missingSkills.length})</h4>
+          {/* Missing Keywords */}
+          <div style={{ marginBottom: 20 }}>
+            <div className="variant-top">
+              <h4>Missing Keywords ({missingSkills.length})</h4>
+              {missingSkills.length > 0 && (
                 <button
                   type="button"
                   className="secondary-button compact-btn"
@@ -182,7 +296,9 @@ function JobMatching() {
                 >
                   <PlusCircle size={14} /> Add All to Resume Builder
                 </button>
-              </div>
+              )}
+            </div>
+            {missingSkills.length > 0 ? (
               <div className="pill-wrap">
                 {missingSkills.map((s, i) => (
                   <span key={i} className="skill-badge missing">
@@ -190,8 +306,55 @@ function JobMatching() {
                   </span>
                 ))}
               </div>
+            ) : (
+              <p className="helper-text">No missing target keywords found.</p>
+            )}
+          </div>
+
+          {/* Extra / Differentiator Skills */}
+          {extraSkills.length > 0 && (
+            <div style={{ marginBottom: 20 }}>
+              <h4>Additional Candidate Skills ({extraSkills.length})</h4>
+              <div className="pill-wrap">
+                {extraSkills.map((s, i) => (
+                  <span key={i} className="skill-badge">
+                    <Sparkles size={13} /> {s}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
+
+          {/* Recommendations / Action Items */}
+          {recommendations.length > 0 && (
+            <div style={{ marginBottom: 16 }}>
+              <h4>Actionable Recommendations</h4>
+              <ul style={{ paddingLeft: 18, margin: "8px 0", lineHeight: 1.7, fontSize: 13 }}>
+                {recommendations.map((rec, i) => (
+                  <li key={i}>
+                    <Lightbulb size={13} style={{ display: "inline", marginRight: 6 }} />
+                    {rec}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Optional Raw JSON Toggle for debugging custom backend keys */}
+          <div style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              className="secondary-button compact-btn"
+              onClick={() => setShowRawGap((prev) => !prev)}
+            >
+              {showRawGap ? "Hide Raw Diagnostic JSON" : "Inspect Raw Diagnostic JSON"}
+            </button>
+            {showRawGap && (
+              <pre className="json-output" style={{ marginTop: 12 }}>
+                {JSON.stringify(gapResult, null, 2)}
+              </pre>
+            )}
+          </div>
         </section>
       )}
     </div>

@@ -76,6 +76,15 @@ export function ResumeProvider({ children }) {
 
   const [template, setTemplate] = useState("modern");
 
+  const [customLayout, setCustomLayout] = useState(() => {
+    try {
+      const stored = localStorage.getItem("resumeai_custom_layout");
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
+
   useEffect(() => {
     localStorage.setItem("resumeai_uploads", JSON.stringify(savedResumes));
   }, [savedResumes]);
@@ -87,6 +96,14 @@ export function ResumeProvider({ children }) {
   useEffect(() => {
     localStorage.setItem("resumeai_draft", JSON.stringify(resumeDraft));
   }, [resumeDraft]);
+
+  useEffect(() => {
+    if (customLayout) {
+      localStorage.setItem("resumeai_custom_layout", JSON.stringify(customLayout));
+    } else {
+      localStorage.removeItem("resumeai_custom_layout");
+    }
+  }, [customLayout]);
 
   const setActiveResumeId = (newId) => {
     if (newId !== activeResumeId) {
@@ -140,6 +157,8 @@ export function ResumeProvider({ children }) {
         setResumeDraft,
         template,
         setTemplate,
+        customLayout,
+        setCustomLayout,
       }}
     >
       {children}

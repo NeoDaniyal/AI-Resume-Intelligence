@@ -29,7 +29,14 @@ const tabs = [
 
 function ResumeBuilder() {
   const navigate = useNavigate();
-  const { resumeDraft, setResumeDraft, template, setTemplate } = useResumeWorkspace();
+  const {
+    resumeDraft,
+    setResumeDraft,
+    template,
+    setTemplate,
+    customLayout,
+  } = useResumeWorkspace();
+
   const [activeTab, setActiveTab] = useState("personal");
   const [skillInput, setSkillInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -103,7 +110,7 @@ function ResumeBuilder() {
         );
       }
     } catch (err) {
-      setError(err.response?.data?.detail || "AI bullet polish failed.");
+      setError(err.response?.data?.detail || err.message || "AI bullet polish failed.");
     } finally {
       setPolishingIdx(null);
     }
@@ -153,7 +160,7 @@ function ResumeBuilder() {
     setSkillInput("");
   };
 
- const handleFullGenerate = async () => {
+  const handleFullGenerate = async () => {
     setLoading(true);
     setError("");
     try {
@@ -215,24 +222,51 @@ function ResumeBuilder() {
 
       const res = await generateResume(payload);
       const generated = res?.resume || res;
-      if (generated?.professional_summary) {
-        setResumeDraft((prev) => ({
-          ...prev,
-          professional_summary: generated.professional_summary,
-          skills: generated.skills?.length ? generated.skills : prev.skills,
-        }));
-      }
+
+      setResumeDraft((prev) => ({
+        ...prev,
+        professional_summary:
+          generated?.professional_summary || prev.professional_summary,
+        skills: generated?.skills?.length ? generated.skills : prev.skills,
+        experience: generated?.experience?.length
+          ? generated.experience.map((exp, i) => ({
+              ...prev.experience[i],
+              title: exp.job_title || exp.title || prev.experience[i]?.title || "",
+              company: exp.company || prev.experience[i]?.company || "",
+              start_date: exp.start_date || prev.experience[i]?.start_date || "",
+              end_date: exp.end_date || prev.experience[i]?.end_date || "",
+              description: Array.isArray(exp.responsibilities)
+                ? exp.responsibilities.join("\n")
+                : exp.description || prev.experience[i]?.description || "",
+            }))
+          : prev.experience,
+        projects: generated?.projects?.length
+          ? generated.projects.map((proj, i) => ({
+              ...prev.projects[i],
+              name: proj.name || prev.projects[i]?.name || "",
+              tech_stack: Array.isArray(proj.technologies)
+                ? proj.technologies.join(", ")
+                : proj.tech_stack || prev.projects[i]?.tech_stack || "",
+              description: proj.description || prev.projects[i]?.description || "",
+            }))
+          : prev.projects,
+      }));
     } catch (err) {
       const detail = err.response?.data?.detail;
       setError(
         Array.isArray(detail)
           ? detail.map((d) => `${d.loc?.slice(1).join(".")}: ${d.msg}`).join(" | ")
-          : detail || "Full AI generation failed."
+          : detail || err.message || "Full AI generation failed."
       );
     } finally {
       setLoading(false);
     }
   };
+
+  const availableTemplates = customLayout
+    ? ["classic", "modern", "compact", "custom"]
+    : ["classic", "modern", "compact"];
+
   return (
     <div className="page-container">
       <header className="page-header">
@@ -542,7 +576,7 @@ function ResumeBuilder() {
           <div className="preview-toolbar">
             <span>LIVE A4 PREVIEW</span>
             <div className="mini-tpl-switch">
-              {["classic", "modern", "compact"].map((tpl) => (
+              {availableTemplates.map((tpl) => (
                 <button
                   key={tpl}
                   type="button"
@@ -554,7 +588,11 @@ function ResumeBuilder() {
               ))}
             </div>
           </div>
-          <LiveResumePreview data={resumeDraft} template={template} />
+          <LiveResumePreview
+            data={resumeDraft}
+            template={template}
+            customLayout={customLayout}
+          />
         </div>
       </div>
     </div>

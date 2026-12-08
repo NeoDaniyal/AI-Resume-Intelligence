@@ -109,3 +109,26 @@ class ResumePDFRequest(BaseModel):
     @classmethod
     def clean_string_lists(cls, value: list[str] | str | None) -> list[str]:
         return _clean_str_list(value)
+
+from typing import Literal, Optional
+from pydantic import BaseModel, Field
+
+
+class CustomLayoutConfig(BaseModel):
+    layout_type: Literal["single_column", "two_column_left", "two_column_right"] = "single_column"
+    accent_color: str = Field(default="#1D4ED8", pattern=r"^#[0-9A-Fa-f]{6}$")
+    sidebar_bg: str = Field(default="#F1F5F9", pattern=r"^#[0-9A-Fa-f]{6}$")
+    header_style: Literal["centered", "left_accent", "banner"] = "left_accent"
+    section_style: Literal["underline", "tinted_bar", "uppercase_minimal"] = "underline"
+    skill_style: Literal["pills", "comma_list", "bullets"] = "comma_list"
+    font_family: Literal["Helvetica", "Times-Roman"] = "Helvetica"
+    sidebar_sections: list[str] = Field(
+        default_factory=lambda: ["skills", "education", "certifications"]
+    )
+    main_sections: list[str] = Field(
+        default_factory=lambda: ["summary", "experience", "projects", "achievements"]
+    )
+
+
+class CustomResumePDFRequest(ResumePDFRequest):
+    custom_layout: CustomLayoutConfig

@@ -1,63 +1,93 @@
-from app.services.resume_builder.prompt_templates import (
-    build_resume_prompt,
-    SYSTEM_PROMPT,
-)
+import asyncio
+import logging
 from app.services.resume_builder.llm_service import generate_with_llm
-from app.services.resume_builder.validators import validate_generated_resume
+
+logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = """
+You are an expert technical resume writer.
+Given the candidate's target role, skills, experience, and projects, return ONLY valid JSON with this exact schema:
+{
+  "professional_summary": "A concise, impact-driven 3-sentence professional summary tailored to the target role.",
+  "skills": ["Skill 1", "Skill 2", "Skill 3"]
+}
+Do not invent employers, degrees, or fake metrics. Return valid JSON only.
+"""
 
 
-async def generate_resume(resume_data: dict) -> dict:
-    if not isinstance(resume_data, dict) or not resume_data:
-        raise ValueError("Resume input data cannot be empty.")
+def _build_fallback_resume(resume_data) -> dict:
+    """Instant deterministic fallback if local Ollama is slow or unavailable."""
+    role = getattr(resume_data, "target_role", None) or "Software & Data Professional"
+    skills = list(getattr(resume_data, "skills", None) or [])
+    experience = getattr(resume_data, "experience", None) or []
+    projects = getattr(resume_data, "projects", None) or []
 
-    target_role = (resume_data.get("target_role") or "Target Professional Role").strip()
-    normalized_input = {**resume_data, "target_role": target_role}
+    top_skills = ", ".join(skills[:6]) if skills else "Python, data analysis, and modern software engineering"
+    highlights = []
+    if experience:
+        first_exp = experience[0]
+        title = getattr(first_exp, "job_title", "") or "Engineer"
+        company = getattr(first_exp, "company", "")
+        highlights.append(f"hands-on experience as {title}" + (f" at {company}" if company else ""))
+    if projects:
+        proj_names = [getattr(p, "name", "") for p in projects[:2] if getattr(p, "name", "")]
+        if proj_names:
+            highlights.append(f"proven delivery on projects including {' and '.join(proj_names)}")
 
-    prompt = build_resume_prompt(normalized_input)
-    generated_content = await generate_with_llm(
-        system_prompt=SYSTEM_PROMPT,
-        user_prompt=prompt,
-        temperature=0.35,
-        num_predict=2500,
+    detail_clause = f" with {' and '.join(highlights)}" if highlights else ""
+    summary = (
+        f"Results-oriented {role} skilled in {top_skills}{detail_clause}. "
+        f"Experienced in designing, building, and evaluating end-to-end technical solutions with clean, maintainable architectures. "
+        f"Focused on delivering measurable business and engineering impact."
     )
-    validated_content = validate_generated_resume(
-        generated=generated_content,
-        original=normalized_input,
-    )
-
-    # Assemble a complete payload ready for ResumeBuilder state & /resume-pdf/export
-    pdf_ready_resume = {
-        "personal_info": normalized_input.get("personal_info", {}),
-        "professional_summary": validated_content.get("professional_summary", ""),
-        "education": normalized_input.get("education", []),
-        "experience": [
-            {
-                "job_title": exp.get("job_title", ""),
-                "company": exp.get("company", ""),
-                "start_date": exp.get("start_date"),
-                "end_date": exp.get("end_date"),
-                "responsibilities": exp.get("description", []),
-            }
-            for exp in validated_content.get("experience", [])
-        ],
-        "projects": [
-            {
-                "name": proj.get("name", ""),
-                "technologies": proj.get("technologies", []),
-                "description": proj.get("description", ""),
-                "achievements": proj.get("bullet_points", []),
-            }
-            for proj in validated_content.get("projects", [])
-        ],
-        "skills": validated_content.get("skills", normalized_input.get("skills", [])),
-        "certifications": normalized_input.get("certifications", []),
-        "achievements": normalized_input.get("achievements", []),
-        "target_role": target_role,
-    }
 
     return {
-        "status": "success",
-        "target_role": target_role,
-        "resume": validated_content,
-        "pdf_ready_resume": pdf_ready_resume,
+        "professional_summary": summary,
+        "skills": skills,
+        "experience": [exp.model_dump() if hasattr(exp, "model_dump") else exp for exp in experience],
+        "projects": [proj.model_dump() if hasattr(proj, "model_dump") else proj for proj in projects],
     }
+
+
+async def generate_resume(resume_data) -> dict:
+    role = getattr(resume_data, "target_role", "Data Scientist")
+    skills = getattr(resume_data, "skills", []) or []
+    experience = getattr(resume_data, "experience", []) or []
+    projects = getattr(resume_data, "projects", []) or []
+
+    exp_lines = [
+        f"- {getattr(e, 'job_title', '')} at {getattr(e, 'company', '')}: {'; '.join(getattr(e, 'responsibilities', [])[:2])}"
+        for e in experience[:3]
+    ]
+    proj_lines = [
+        f"- {getattr(p, 'name', '')} ({', '.join(getattr(p, 'technologies', [])[:4])}): {getattr(p, 'description', '')[:140]}"
+        for p in projects[:3]
+    ]
+
+    user_prompt = (
+        f"Target Role: {role}\n"
+        f"Skills: {', '.join(skills[:15])}\n"
+        f"Experience:\n" + ("\n".join(exp_lines) or "None provided") + "\n"
+        f"Projects:\n" + ("\n".join(proj_lines) or "None provided")
+    )
+
+    try:
+        generated = await asyncio.wait_for(
+            generate_with_llm(
+                system_prompt=SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                temperature=0.3,
+                num_predict=350,
+            ),
+            timeout=38.0,
+        )
+        fallback = _build_fallback_resume(resume_data)
+        return {
+            "professional_summary": generated.get("professional_summary") or fallback["professional_summary"],
+            "skills": generated.get("skills") if isinstance(generated.get("skills"), list) and generated["skills"] else fallback["skills"],
+            "experience": fallback["experience"],
+            "projects": fallback["projects"],
+        }
+    except Exception as exc:
+        logger.warning(f"Falling back to deterministic resume synthesis ({exc})")
+        return _build_fallback_resume(resume_data)
